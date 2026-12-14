@@ -158,6 +158,10 @@
   #scanStep2 .wpage .repeatToggle{padding:14px; margin-top:4px;}
   #scanStep2 .wpage .rt-sub{font-size:14px; font-weight:700;}
   #scanStep2 .wpage .mdseg button{padding:12px 4px; font-size:16px;}
+  /* 写真の質問：見本を大きく・ボタンも押しやすく */
+  #scanStep2 .wpage[data-p="photo"] .imgrow{flex-wrap:wrap; gap:10px; margin-top:4px;}
+  #scanStep2 .wpage[data-p="photo"] #imgPreview{width:100%; height:180px; object-fit:contain; background:#f1f3f6; border-radius:12px;}
+  #scanStep2 .wpage[data-p="photo"] .imgrow .btn.sm{flex:1 1 0; padding:14px 8px; font-size:16px; text-align:center;}
   #scanStep2 .wpage .row .btn.sm{font-size:20px; padding:12px 0;}
   #scanStep2 .wizNav .row, #scanStep2 #wizFinal{margin-top:16px;}
   #scanStep2 .wizNav .btn, #scanStep2 #wizFinal .btn{padding:14px 8px; font-size:16px;}
@@ -221,7 +225,15 @@
   .item .ph .rep svg{width:11px; height:11px;}
 
   .item .name{grid-area:name; font-weight:700; font-size:16px; line-height:1.35; cursor:pointer;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    display:flex; align-items:baseline; gap:8px; min-width:0;}
+  /* 商品名が長いときは名前のほうを縮め、右端の価格は必ず見せる */
+  .item .name .nm{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .item .name .px{flex:0 0 auto; font-size:12px; font-weight:600; color:var(--gray);}
+  /* 価格の入力（登録・編集で共通） */
+  .pricebox{display:flex; align-items:center; gap:8px;}
+  .pricebox input{flex:1 1 auto; min-width:0; text-align:right;}
+  .pricebox .yen{flex:0 0 auto; font-size:17px; font-weight:700;}
   .item .meta{grid-area:meta; display:flex; align-items:center; flex-wrap:nowrap; gap:5px;
     min-width:0; overflow:hidden; font-size:12px; color:var(--gray); white-space:nowrap; cursor:pointer;}
   .item .badge{font-size:11px; font-weight:700; padding:3px 7px; border-radius:20px; white-space:nowrap; flex:0 0 auto;}
@@ -540,7 +552,11 @@
         <div class="wq">商品名は？</div>
         <input id="pname" placeholder="例） 幕の内弁当" enterkeyhint="next">
         <div class="muted" id="masterNote" style="margin-top:4px"></div>
-        <label class="lbl-img">商品画像（任意）</label>
+      </div>
+
+      <div class="wpage" data-p="photo">
+        <div class="wq">写真はありますか？</div>
+        <p class="wsub">一覧やぶちゃるモードで見分けやすくなります。なくても登録できます</p>
         <div class="imgrow">
           <img id="imgPreview" alt="" style="display:none">
           <label class="btn sec sm" for="imgInputCam" style="width:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>撮影</label>
@@ -549,6 +565,12 @@
           <input id="imgInputCam" type="file" accept="image/*" capture="environment" style="display:none">
           <input id="imgInput" type="file" accept="image/*" style="display:none">
         </div>
+      </div>
+
+      <div class="wpage" data-p="price">
+        <div class="wq">値引き前の税抜き価格は？</div>
+        <p class="wsub">分からないときはスキップできます</p>
+        <div class="pricebox"><input id="price" type="text" inputmode="numeric" maxlength="7" placeholder="例） 198" enterkeyhint="next" autocomplete="off"><span class="yen">円</span></div>
       </div>
 
       <div class="wpage" data-p="qty">
@@ -799,6 +821,9 @@
     </div>
     <div class="mdbox" id="eMdFields" style="display:none"></div>
     <div class="muted" id="eMdDate" style="display:none; margin-top:6px; font-size:13px"></div>
+
+    <label>値引き前の税抜き価格（任意）</label>
+    <div class="pricebox"><input id="ePrice" type="text" inputmode="numeric" maxlength="7" placeholder="例） 198" enterkeyhint="next" autocomplete="off"><span class="yen">円</span></div>
 
     <label>メモ（任意）</label>
     <input id="eMemo" maxlength="120" placeholder="例） レジ前の棚に移動">
@@ -1473,7 +1498,7 @@ function setMd(segId, val){
 bindMdSeg('mdSeg','mdFields'); bindMdSeg('eMdSeg','eMdFields');
 
 function clearEntry(){
-  $('#jan').value=''; $('#pname').value=''; $('#qty').value='';
+  $('#jan').value=''; $('#pname').value=''; $('#qty').value=''; $('#price').value='';
   $('#masterNote').textContent='';
   $('#repeatChk').checked=false; syncRepeatState();
   // 廃棄日は空欄から（1問ずつの画面で必ず聞くので、今日を入れておく必要はない）
@@ -1535,8 +1560,8 @@ function toEntryForm(){
 /* ============ 登録：1問ずつ進める ============
    入力欄は1枚のカードの中にあり、表示する質問だけを切り替える。
    保存は従来の「登録する」の処理をそのまま使う。 */
-const WIZ=['repeat','date','name','qty','md','memo','confirm'];
-const WIZ_SKIP={qty:1, md:1, memo:1};            // スキップできる質問
+const WIZ=['repeat','date','name','photo','price','qty','md','memo','confirm'];
+const WIZ_SKIP={photo:1, price:1, qty:1, md:1, memo:1};            // スキップできる質問
 let wizIdx=0, wizFromConfirm=false;               // 確認画面から直しに来たときは「確認に戻る」
 function wizGo(i, fromConfirm){
   wizIdx=i; wizFromConfirm=!!fromConfirm;
@@ -1579,6 +1604,7 @@ $('#wizBack').onclick=()=>{
 };
 $('#wizSkip').onclick=()=>{
   const p=WIZ[wizIdx];
+  if(p==='price') $('#price').value='';
   if(p==='qty')  $('#qty').value='';
   if(p==='md'){  setMd('mdSeg', false); $('#mdFields').style.display='none'; }
   if(p==='memo') $('#memo').value='';
@@ -1587,7 +1613,7 @@ $('#wizSkip').onclick=()=>{
 $('#wizToConfirm').onclick=()=>{ if(!wizValid(WIZ[wizIdx])) return; wizGo(WIZ.length-1); };
 $('#pname').addEventListener('input', wizNav);
 // キーボードの「次へ／改行」で次の質問へ
-['pname','qty','memo'].forEach(id=>$('#'+id).addEventListener('keydown', e=>{
+['pname','price','qty','memo'].forEach(id=>$('#'+id).addEventListener('keydown', e=>{
   if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); $('#wizNext').click(); }
 }));
 function syncRepeatState(){ $('#repeatState').textContent = $('#repeatChk').checked ? 'する' : 'しない'; }
@@ -1606,7 +1632,9 @@ function renderWizSummary(){
     ['バーコード', esc(jan||'なし'), '', !jan],
     ['繰り返し',   $('#repeatChk').checked?'する':'しない', 'repeat', false],
     ['廃棄日',     esc(dateTxt), 'date', !date],
-    ['商品名',     (img?`<img src="${esc(img)}" alt="">`:'')+`<span>${esc(name)}</span>`, 'name', false],
+    ['商品名',     esc(name), 'name', false],
+    ['写真',       img?`<img src="${esc(img)}" alt="">`:'なし', 'photo', !img],
+    ['価格',       esc(priceText(readPrice($('#price').value)) ? '税抜'+priceText(readPrice($('#price').value))+'円' : '未入力'), 'price', readPrice($('#price').value)==null],
     ['個数',       esc(qty?qty+'点':'未入力'), 'qty', !qty],
     ['値下げ',     esc(mdTxt), 'md', !md],
     ['メモ',       esc(memo||'なし'), 'memo', !memo],
@@ -1705,6 +1733,14 @@ $('#findRegister').onclick = ()=>{
   const c=findCode; scanMode='reg'; clearEntry();
   $('#jan').value=c; lookup(c); toEntryForm();
 };
+// 価格の入力を数（円・整数）にする。全角の数字も受け付ける。空や読めないときは null
+function readPrice(v){
+  const t=String(v==null?'':v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[^0-9]/g,'');
+  if(!t) return null;
+  return Math.min(9999999, parseInt(t,10));
+}
+// 表示用：数として正しいときだけ「1,280」の形で返す（ほかの端末が書いた値でも崩れないように）
+function priceText(n){ return (typeof n==='number' && isFinite(n) && n>=0) ? Math.round(n).toLocaleString('ja-JP') : ''; }
 function lookup(code){
   if(!code) return;
   const m = DB.master();
@@ -1712,6 +1748,7 @@ function lookup(code){
     // マスターから引き継ぐのは「商品名」と「画像」だけ。廃棄日・個数は毎回入力する
     $('#pname').value = m[code].name;
     if(m[code].img){ currentImg = m[code].img; showImgPreview(); }
+    if(priceText(m[code].priceExTaxYen)) $('#price').value = String(Math.round(m[code].priceExTaxYen));   // 前回の価格を入れておく
     $('#masterNote').textContent = '✓ 登録済み商品：自動入力しました';
     $('#masterNote').style.color = 'var(--green)';
   }else{
@@ -1793,6 +1830,7 @@ $('#saveBtn').onclick = ()=>{
   const name = $('#pname').value.trim();
   const date = $('#edate').value;
   const qtyRaw = $('#qty').value.trim();
+  const priceExTaxYen = readPrice($('#price').value);   // 値引き前の税抜き価格（任意）
   const qty = qtyRaw==='' ? null : Math.max(1, +qtyRaw||1); // 空欄OK（繰り返し商品など）
   const repeat = $('#repeatChk').checked;
   const markedDown = getMd('mdSeg');   // 値下げ済みかどうか
@@ -1812,9 +1850,11 @@ $('#saveBtn').onclick = ()=>{
   const b = baseRef();
   // アイテム追加（共有DBへ。オフライン時は自動でキュー→復帰時に同期）
   const markedDownAt = markedDown ? new Date().toISOString() : '';
-  b.collection('items').doc(id).set({jan, name, expiry, qty, img:itemImg, repeat, markedDown, markdownPlace, markdownDiscount, markedDownAt, memo, createdAt:new Date().toISOString(), discarded:false});
+  b.collection('items').doc(id).set({jan, name, expiry, qty, priceExTaxYen, img:itemImg, repeat, markedDown, markdownPlace, markdownDiscount, markedDownAt, memo, createdAt:new Date().toISOString(), discarded:false});
   // マスター更新（次回から自動表示。merge で既存の画像/名前を消さない）
-  if(jan) b.collection('master').doc(jan).set(img?{name, img}:{name}, {merge:true});
+  // 価格も商品名と同じくバーコードごとに覚える（入れなかったときは前の価格を消さない）
+  if(jan){ const mm={name}; if(img) mm.img=img; if(priceExTaxYen!=null) mm.priceExTaxYen=priceExTaxYen;
+    b.collection('master').doc(jan).set(mm, {merge:true}); }
   // 入力を空にして「登録を開始」の画面へ戻す
   clearEntry();
   $('#scanHint').textContent='バーコードを枠内に';
@@ -1849,7 +1889,7 @@ function itemHTML(i){
             :`<div class="none" ${open} title="タップで編集">${IC.noimg}</div>`}
         ${i.repeat?`<span class="rep" title="繰り返し商品">${IC.repeat}</span>`:''}
       </div>
-      <div class="name" ${open} title="タップで編集">${esc(i.name)}</div>
+      <div class="name" ${open} title="タップで編集"><span class="nm">${esc(i.name)}</span>${priceText(i.priceExTaxYen)?`<span class="px">税抜${esc(priceText(i.priceExTaxYen))}円</span>`:''}</div>
       <div class="meta" ${open}>
         <span class="badge ${st}">${i.discarded?'廃棄済み':statusLabel(i.expiry)}</span>
         <span>${fmtDateShort(i.expiry)}</span>
@@ -2063,6 +2103,7 @@ window.editItem=id=>{
   const d=new Date(it.expiry);
   $('#eDate').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   $('#eQty').value = it.qty==null ? '' : it.qty;
+  $('#ePrice').value = priceText(it.priceExTaxYen) ? String(Math.round(it.priceExTaxYen)) : '';
   $('#eRepeatChk').checked = !!it.repeat;
   setMd('eMdSeg', it.markedDown);
   renderMdFields('eMdFields', it.markdownPlace, it.markdownDiscount);
@@ -2101,6 +2142,7 @@ $('#editModal').onclick=e=>{ if(e.target.id==='editModal'){ $('#editModal').clas
 $('#eSave').onclick=()=>{
   if(!editingId) return;
   const name=$('#eName').value.trim(), date=$('#eDate').value;
+  const priceExTaxYen=readPrice($('#ePrice').value);
   const eQtyRaw=$('#eQty').value.trim(); const qty = eQtyRaw==='' ? null : Math.max(1,+eQtyRaw||1);
   const repeat=$('#eRepeatChk').checked;
   const markedDown=getMd('eMdSeg');
@@ -2115,8 +2157,9 @@ $('#eSave').onclick=()=>{
   // バーコードあり＝画像はマスターへ集約し記録側は空に（重複解消）。なし＝記録に保持
   const itemImg = (it && it.jan) ? '' : editImg;
   const markedDownAt = !markedDown ? '' : ((it && it.markedDown) ? (it.markedDownAt||'') : new Date().toISOString());
-  b.collection('items').doc(editingId).update({name, expiry, qty, img:itemImg, repeat, markedDown, markdownPlace, markdownDiscount, markedDownAt, memo});
-  if(it && it.jan) b.collection('master').doc(it.jan).set(editImg?{name, img:editImg}:{name}, {merge:true});
+  b.collection('items').doc(editingId).update({name, expiry, qty, priceExTaxYen, img:itemImg, repeat, markedDown, markdownPlace, markdownDiscount, markedDownAt, memo});
+  if(it && it.jan){ const mm={name}; if(editImg) mm.img=editImg; if(priceExTaxYen!=null) mm.priceExTaxYen=priceExTaxYen;
+    b.collection('master').doc(it.jan).set(mm, {merge:true}); }
   $('#editModal').classList.remove('show'); editingId=null;
   showToast('更新しました');
 };

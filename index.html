@@ -288,6 +288,7 @@
   .findHead .fnone svg{width:28px; height:28px;}
   .findHead .fbody{flex:1 1 auto; min-width:0;}
   .findHead .fname{font-weight:800; font-size:17px; line-height:1.35; word-break:break-all;}
+  .findHead .fprice{margin-top:3px; font-size:13px; font-weight:600; color:var(--gray);}
   .findHead .fcode{margin-top:6px;}
   .findHead .fcode .bcode{width:min(100%,200px); display:block;}
   .findHead .fcode.num{font-size:13px; color:var(--gray);}
@@ -1710,9 +1711,12 @@ function renderFind(){
   const name = (m && m.name) || (all[0] && all[0].name) || '';
   const img  = (m && safeImg(m.img)) || (all.map(i=>safeImg(i.img)).find(Boolean)) || '';
   const bc   = barcodeSVG(code);
+  // 価格：覚えている価格 → 無ければいちばん新しい記録の価格
+  const pr   = priceText(m && m.priceExTaxYen) || ([...all].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(i=>priceText(i.priceExTaxYen)).find(Boolean)) || '';
   $('#findHead').innerHTML =
     (img ? `<img class="fimg thumb" src="${esc(img)}" alt="" title="タップで拡大">` : `<div class="fnone">${IC.noimg}</div>`) +
     `<div class="fbody"><div class="fname">${name?esc(name):'未登録の商品'}</div>` +
+    (pr ? `<div class="fprice">値引き前 税抜${esc(pr)}円</div>` : '') +
     `<div class="fcode${bc?'':' num'}">${bc || ('バーコード '+esc(code))}</div></div>`;
   let html='';
   if(live.length){
